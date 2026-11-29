@@ -24,9 +24,24 @@ if (hero && !motionPreference.matches) {
   let frame = 0;
   const updateHero = () => {
     frame = 0;
-    const distance = Math.max(1, Math.min(hero.offsetHeight * .8, window.innerHeight));
+    const stage = hero.querySelector(".hero-stage");
+    const distance = stage
+      ? Math.max(1, hero.offsetHeight - stage.offsetHeight)
+      : Math.max(1, Math.min(hero.offsetHeight * .8, window.innerHeight));
     const progress = Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / distance));
     hero.style.setProperty("--hero-progress", progress.toFixed(3));
+    const cube = hero.querySelector(".metatron-cube");
+    if (cube) {
+      const lerp = (value, start, end) => Math.max(0, Math.min(1, (value - start) / (end - start)));
+      cube.querySelector(".cube-outer")?.style.setProperty("--draw", lerp(progress, .02, .63).toFixed(3));
+      cube.querySelector(".cube-spokes")?.style.setProperty("--draw", lerp(progress, .16, .78).toFixed(3));
+      cube.querySelector(".cube-web")?.style.setProperty("--draw", lerp(progress, .34, .98).toFixed(3));
+      cube.querySelector(".cube-focus")?.style.setProperty("--focus", lerp(progress, .68, .86).toFixed(3));
+      const outer = cube.querySelector(".cube-outer");
+      const core = cube.querySelector(".cube-core");
+      if (outer) outer.setAttribute("transform", `translate(0 ${(1-progress)*12}) scale(${.92+progress*.08})`);
+      if (core) core.setAttribute("transform", `translate(0 ${(1-progress)*-8}) scale(${.86+progress*.14})`);
+    }
   };
   const requestHeroUpdate = () => {
     if (!frame) frame = window.requestAnimationFrame(updateHero);
@@ -34,6 +49,47 @@ if (hero && !motionPreference.matches) {
   updateHero();
   window.addEventListener("scroll", requestHeroUpdate, { passive: true });
   window.addEventListener("resize", requestHeroUpdate);
+}
+
+
+const cube = document.querySelector(".metatron-cube");
+if (cube) {
+  const ns = "http://www.w3.org/2000/svg";
+  const make = (tag, attrs = {}) => {
+    const node = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+    return node;
+  };
+  const points = [{ x: 0, y: 0 }];
+  for (const radius of [34, 68]) {
+    for (let i = 0; i < 6; i++) {
+      const angle = (-90 + i * 60) * Math.PI / 180;
+      points.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
+    }
+  }
+  const outer = make("g", { class: "cube-outer" });
+  const core = make("g", { class: "cube-core" });
+  const spokes = make("g", { class: "cube-spokes" });
+  const web = make("g", { class: "cube-web" });
+  for (let i = 0; i < points.length; i++) {
+    const group = i === 0 || i < 7 ? core : outer;
+    group.append(make("circle", { class: "cube-circle", cx: points[i].x.toFixed(2), cy: points[i].y.toFixed(2), r: 17, pathLength: 1 }));
+  }
+  const lines = [];
+  for (let a = 0; a < points.length; a++) for (let b = a + 1; b < points.length; b++) {
+    const dx = points[a].x - points[b].x, dy = points[a].y - points[b].y;
+    lines.push({ a, b, length: Math.hypot(dx, dy) });
+  }
+  lines.sort((a, b) => a.length - b.length);
+  lines.forEach(({ a, b }) => {
+    const group = a === 0 && b <= 6 || a > 0 && a <= 6 && b <= 6 ? spokes : web;
+    group.append(make("path", { class: "cube-line", d: `M ${points[a].x.toFixed(2)} ${points[a].y.toFixed(2)} L ${points[b].x.toFixed(2)} ${points[b].y.toFixed(2)}`, pathLength: 1 }));
+  });
+  cube.append(outer, core, spokes, web, make("circle", { class: "cube-focus", cx: 0, cy: -68, r: 2.2 }));
+  if (motionPreference.matches) {
+    cube.querySelectorAll(".cube-line,.cube-circle").forEach((line) => { line.style.setProperty("--draw", 1); line.style.strokeDashoffset = 0; line.style.opacity = .34; });
+    const focus = cube.querySelector(".cube-focus"); focus.style.setProperty("--focus", 1);
+  }
 }
 
 if (profile && "IntersectionObserver" in window && !motionPreference.matches) {
