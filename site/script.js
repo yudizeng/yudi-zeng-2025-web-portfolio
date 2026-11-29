@@ -20,6 +20,28 @@ const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const hero = document.querySelector(".hero");
 const profile = document.querySelector(".profile");
 
+// Anchor the geometry to the E at the title's completed scroll scale.
+const alignCubeAxis = () => {
+  const title = document.querySelector("#hero-title");
+  const stage = hero?.querySelector(".hero-stage");
+  if (!title || !stage || !hero.querySelector(".hero-geometry")) return;
+  const text = title.firstChild;
+  const index = text?.textContent.indexOf("E");
+  if (text?.nodeType !== Node.TEXT_NODE || index < 0) return;
+  const range = document.createRange();
+  range.setStart(text, index); range.setEnd(text, index + 1);
+  const titleBox = title.getBoundingClientRect();
+  const scale = new DOMMatrixReadOnly(getComputedStyle(title).transform).a || 1;
+  const finalScale = motionPreference.matches ? 1 : .88;
+  const axis = titleBox.left - stage.getBoundingClientRect().left +
+    (range.getBoundingClientRect().left - titleBox.left) / scale * finalScale;
+  hero.style.setProperty("--cube-axis", `${axis}px`);
+};
+alignCubeAxis();
+window.addEventListener("resize", alignCubeAxis);
+motionPreference.addEventListener("change", alignCubeAxis);
+document.fonts.ready.then(alignCubeAxis);
+
 if (hero && !motionPreference.matches) {
   let frame = 0;
   const updateHero = () => {
