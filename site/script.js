@@ -20,28 +20,6 @@ const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const hero = document.querySelector(".hero");
 const profile = document.querySelector(".profile");
 
-// Anchor the geometry to the E at the title's completed scroll scale.
-const alignCubeAxis = () => {
-  const title = document.querySelector("#hero-title");
-  const stage = hero?.querySelector(".hero-stage");
-  if (!title || !stage || !hero.querySelector(".hero-geometry")) return;
-  const text = title.firstChild;
-  const index = text?.textContent.indexOf("E");
-  if (text?.nodeType !== Node.TEXT_NODE || index < 0) return;
-  const range = document.createRange();
-  range.setStart(text, index); range.setEnd(text, index + 1);
-  const titleBox = title.getBoundingClientRect();
-  const scale = new DOMMatrixReadOnly(getComputedStyle(title).transform).a || 1;
-  const finalScale = motionPreference.matches ? 1 : .88;
-  const axis = titleBox.left - stage.getBoundingClientRect().left +
-    (range.getBoundingClientRect().left - titleBox.left) / scale * finalScale;
-  hero.style.setProperty("--cube-axis", `${axis}px`);
-};
-alignCubeAxis();
-window.addEventListener("resize", alignCubeAxis);
-motionPreference.addEventListener("change", alignCubeAxis);
-document.fonts.ready.then(alignCubeAxis);
-
 if (hero && !motionPreference.matches) {
   let frame = 0;
   const updateHero = () => {
@@ -50,15 +28,22 @@ if (hero && !motionPreference.matches) {
     const distance = stage
       ? Math.max(1, hero.offsetHeight - stage.offsetHeight)
       : Math.max(1, Math.min(hero.offsetHeight * .8, window.innerHeight));
-    const progress = Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / distance));
+    const stickyTop = stage ? Number.parseFloat(getComputedStyle(stage).top) || 0 : 0;
+    const progress = Math.min(1, Math.max(0, (stickyTop - hero.getBoundingClientRect().top) / distance));
     hero.style.setProperty("--hero-progress", progress.toFixed(3));
     const cube = hero.querySelector(".metatron-cube");
     if (cube) {
       const lerp = (value, start, end) => Math.max(0, Math.min(1, (value - start) / (end - start)));
-      cube.querySelector(".cube-outer")?.style.setProperty("--draw", lerp(progress, .02, .63).toFixed(3));
-      cube.querySelector(".cube-spokes")?.style.setProperty("--draw", lerp(progress, .16, .78).toFixed(3));
-      cube.querySelector(".cube-web")?.style.setProperty("--draw", lerp(progress, .34, .98).toFixed(3));
-      cube.querySelector(".cube-focus")?.style.setProperty("--focus", lerp(progress, .68, .86).toFixed(3));
+      for (const [selector, start, end] of [
+        [".cube-outer", .02, .48], [".cube-core", .08, .56],
+        [".cube-spokes", .12, .64], [".cube-web", .24, .76]
+      ]) {
+        const group = cube.querySelector(selector);
+        const draw = lerp(progress, start, end);
+        group?.style.setProperty("--draw", draw.toFixed(3));
+        group?.setAttribute("data-complete", String(draw === 1));
+      }
+      cube.querySelector(".cube-focus")?.style.setProperty("--focus", lerp(progress, .58, .76).toFixed(3));
       const outer = cube.querySelector(".cube-outer");
       const core = cube.querySelector(".cube-core");
       if (outer) outer.setAttribute("transform", `translate(0 ${(1-progress)*12}) scale(${.92+progress*.08})`);
@@ -68,7 +53,7 @@ if (hero && !motionPreference.matches) {
   const requestHeroUpdate = () => {
     if (!frame) frame = window.requestAnimationFrame(updateHero);
   };
-  updateHero();
+  requestAnimationFrame(updateHero);
   window.addEventListener("scroll", requestHeroUpdate, { passive: true });
   window.addEventListener("resize", requestHeroUpdate);
 }
