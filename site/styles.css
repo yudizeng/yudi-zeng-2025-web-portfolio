@@ -416,3 +416,10 @@ body:has(.hero-stage) .topbar nav{margin:0;gap:clamp(7px,3vw,15px)}}
 #hero-title canvas{position:absolute;pointer-events:none}
 @media(max-width:520px){#hero-title .name-label{font-size:10px;letter-spacing:.05em;left:calc(100% + 16px)}}
 @media(prefers-reduced-motion:reduce),print{#hero-title canvas{display:none}#hero-title .name-ink{opacity:1!important}}
+
+/* A shallow graphite edge under the resolved lettering. */
+#hero-title .name-ink{
+  text-shadow:.003em .004em #575857,.006em .008em #72736f,
+    .009em .012em #94948f,.012em .016em #aaa9a4,
+    .016em .025em .026em rgba(32,32,28,.16);
+}
