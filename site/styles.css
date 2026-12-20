@@ -404,3 +404,10 @@ body{font-synthesis:none}
 @media(max-width:760px){.hero-scroll-mark{right:20px;bottom:24px}.hero-scroll-mark i{width:36px}}
 @media(max-width:520px){.topbar{height:auto;min-height:62px;display:block;padding:14px 18px}.topbar nav{justify-content:space-between;gap:7px;margin-top:12px}.wordmark,.topbar nav a{font-size:10px}.hero{min-height:calc(92svh - 84px)}}
 @media(prefers-reduced-motion:reduce){.hero h1,.hero-bottom{transform:none!important;opacity:1!important}.hero-scroll-mark i::after{transform:none!important}.motion-ready .profile .section-heading,.motion-ready .profile .profile-position,.motion-ready .profile .profile-copy{opacity:1;transform:none;transition:none}}
+
+.topbar{background:#111;color:#f5f5f3;border-bottom-color:#111}
+.topbar nav a:is(:hover,:focus-visible,.active){color:#ddd;text-decoration:underline;text-underline-offset:4px}
+#hero-title .name-label{position:absolute;left:.8em;bottom:calc(100% + 18px);font:400 11px/1.2 var(--mono);letter-spacing:.13em;word-spacing:normal;color:#61615e}
+#hero-title canvas{position:absolute;pointer-events:none}
+@media(max-width:520px){#hero-title .name-label{bottom:calc(100% + 10px);left:.3em}}
+@media(prefers-reduced-motion:reduce),print{#hero-title canvas{display:none}#hero-title .name-ink{opacity:1!important}}
