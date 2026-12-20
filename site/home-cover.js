@@ -71,6 +71,14 @@
     };
     printFrame=requestAnimationFrame(tick);
   };
+  new MutationObserver(() => {
+    if (+cover.style.getPropertyValue('--hero-progress') <= .02) return;
+    if (!note.classList.contains('print-complete') && note.querySelector('.print-output')) {
+      cancelAnimationFrame(printFrame);
+      note.textContent=text;
+      note.classList.add('print-complete');
+    }
+  }).observe(cover,{attributes:true,attributeFilter:['style']});
   const enter = () => {
     clearTimeout(arrivalTimer);
     cover.classList.remove('is-arriving'); void cover.offsetWidth; cover.classList.add('is-arriving');
@@ -85,7 +93,7 @@
   };
   const play = () => {
     if(running || reduced.matches) return;
-    running=true; opening.classList.remove('is-dissolving'); opening.hidden=false;
+    cover.classList.remove("skip-formation"); running=true; opening.classList.remove('is-dissolving'); opening.hidden=false;
     paint(0); cover.classList.remove('is-arriving');
     const word=opening.querySelector('.opening-word span');word.textContent='';
     [...'Hello.'].forEach((letter,index)=>timers.push(setTimeout(()=>{word.textContent+=letter;},120+index*105)));
@@ -99,7 +107,11 @@
     timers.push(setTimeout(print,2050));
     timers.push(setTimeout(finish,2650));
   };
-  const skip = () => {finish();enter();if(!reduced.matches)print();};
+  const skip = () => {
+    finish(); cancelAnimationFrame(printFrame);
+    note.textContent=text; cover.classList.remove('is-arriving');
+    cover.classList.add('skip-formation');
+  };
   opening.querySelector('button').addEventListener('click',skip);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&running)skip();});
   replay.hidden=reduced.matches;printReplay.hidden=reduced.matches;
@@ -107,4 +119,61 @@
   reduced.addEventListener('change',()=>{finish();cancelAnimationFrame(printFrame);note.textContent=text;replay.hidden=reduced.matches;printReplay.hidden=reduced.matches;});
   window.addEventListener('pagehide',finish);
   if(!location.hash || location.hash==='#top')play();
+})();
+
+/* Sample the actual wordmark and follow the cube's first and last strokes. */
+(() => {
+  const hero=document.querySelector('.hero');
+  const title=document.querySelector('#hero-title');
+  const ink=title?.querySelector('.name-ink');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  if(!ink || reduced.matches) return;
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d');
+  if(!ctx || !('letterSpacing' in ctx) || !('wordSpacing' in ctx)) return;
+  canvas.setAttribute('aria-hidden','true');
+  title.append(canvas);
+  let points=[], radius, last=-1;
+  function render(){
+    const progress=Number(hero.style.getPropertyValue('--hero-progress'));
+    const t=hero.classList.contains('skip-formation') ? 1 :
+      Math.min(1,Math.max(0,(progress-.02)/.74));
+    if(t===last || !points.length) return;
+    last=t;
+    const loose=1-t;
+    ink.style.opacity=String(.23+.77*t);
+    canvas.style.opacity=String(Math.min(1,loose*2));
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(!loose) return;
+    ctx.fillStyle='#151515';
+    for(const [x,y,dx,dy,r] of points){
+      ctx.fillRect(x+dx*loose-r/2,y+dy*loose-r/2,r,r);
+    }
+  }
+  function sample(){
+    const css=getComputedStyle(title);
+    const size=parseFloat(css.fontSize), pad=Math.ceil(size*.24);
+    const w=title.clientWidth+pad*2,h=Math.ceil(parseFloat(css.lineHeight))+pad*2;
+    canvas.width=w; canvas.height=h;
+    canvas.style.left=canvas.style.top=-pad+'px';
+    ctx.font=css.fontWeight+' '+css.fontSize+' '+css.fontFamily;
+    ctx.letterSpacing=css.letterSpacing; ctx.wordSpacing=css.wordSpacing;
+    const metrics=ctx.measureText(ink.textContent);
+    ctx.fillText(ink.textContent,pad,(h+metrics.fontBoundingBoxAscent-metrics.fontBoundingBoxDescent)/2);
+    const pixels=ctx.getImageData(0,0,w,h).data;
+    ctx.clearRect(0,0,w,h);
+    let seed=41;
+    const random=()=> (seed=seed*16807%2147483647)/2147483647;
+    points=[]; last=-1;
+    const step=Math.max(1,Math.round(size/88));
+    radius=Math.min(2.2,step*.9);
+    for(let y=0;y<h;y+=step) for(let x=0;x<w;x+=step){
+      if(pixels[(y*w+x)*4+3]<110) continue;
+      const spread=size*(.019+.16*random()**3);
+      points.push([x,y,(random()*2-1)*spread,(random()*2-1)*spread,radius*(.6+.8*random())]);
+    }
+    render();
+  }
+  new ResizeObserver(sample).observe(title);
+  new MutationObserver(render).observe(hero,{attributes:true,attributeFilter:['style','class']});
 })();
