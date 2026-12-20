@@ -128,6 +128,15 @@
   const ink=title?.querySelector('.name-ink');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   if(!ink || reduced.matches) return;
+  const bar=document.querySelector('.topbar');
+  function shade(){
+    const t=Math.max(0, Math.min(1,(Number(hero.style.getPropertyValue('--hero-progress'))-.02)/.74));
+    const v=Math.round(247-206*t);
+    bar.style.setProperty('--bar-bg','rgb('+v+','+v+','+(v-2)+')');
+    bar.style.setProperty('--bar-fg',v>117?'#090909':v>75?'#fff':'#e8e8e5');
+  }
+  shade();
+  new MutationObserver(shade).observe(hero,{attributes:true,attributeFilter:['style']});
   const canvas=document.createElement('canvas');
   const ctx=canvas.getContext('2d');
   if(!ctx || !('letterSpacing' in ctx) || !('wordSpacing' in ctx)) return;
@@ -141,18 +150,20 @@
     if(t===last || !points.length) return;
     last=t;
     const loose=1-t;
-    ink.style.opacity=String(.23+.77*t);
-    canvas.style.opacity=String(Math.min(1,loose*2));
+    ink.style.opacity=String(Math.max(0,(t-.72)/.28));
+    canvas.style.opacity=String(Math.min(1,loose/.28));
     ctx.clearRect(0,0,canvas.width,canvas.height);
     if(!loose) return;
     ctx.fillStyle='#151515';
     for(const [x,y,dx,dy,r] of points){
-      ctx.fillRect(x+dx*loose-r/2,y+dy*loose-r/2,r,r);
+      ctx.beginPath();
+      ctx.arc(x+dx*loose,y+dy*loose,r/2,0,Math.PI*2);
+      ctx.fill();
     }
   }
   function sample(){
     const css=getComputedStyle(title);
-    const size=parseFloat(css.fontSize), pad=Math.ceil(size*.24);
+    const size=parseFloat(css.fontSize), pad=Math.ceil(size*.39);
     const w=title.clientWidth+pad*2,h=Math.ceil(parseFloat(css.lineHeight))+pad*2;
     canvas.width=w; canvas.height=h;
     canvas.style.left=canvas.style.top=-pad+'px';
@@ -166,11 +177,14 @@
     const random=()=> (seed=seed*16807%2147483647)/2147483647;
     points=[]; last=-1;
     const step=Math.max(1,Math.round(size/88));
-    radius=Math.min(2.2,step*.9);
+    radius=Math.min(2.2,step*.86+.28);
     for(let y=0;y<h;y+=step) for(let x=0;x<w;x+=step){
       if(pixels[(y*w+x)*4+3]<110) continue;
-      const spread=size*(.019+.16*random()**3);
-      points.push([x,y,(random()*2-1)*spread,(random()*2-1)*spread,radius*(.6+.8*random())]);
+      if(random()<.30) continue;
+      const spread=size*(.079+.25*random()**2);
+      const dx=(random()*2-1)*spread;
+      if(x+dx>w-pad+random()*12) continue;
+      points.push([x,y,dx,(random()*2-1)*spread,radius*(.48+random())]);
     }
     render();
   }
