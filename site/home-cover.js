@@ -167,9 +167,13 @@
     ctx.clearRect(0,0,canvas.width,canvas.height);
     if(!loose) return;
     const f=loose*loose*(3-2*loose);
-    for(const [x,y,dx,dy,r,band] of points){
+    const settle=Math.min(1,loose/.47);
+    const silk=settle*settle*(3-2*settle);
+    for(const [x,y,dx,dy,r,band,bx,by,phase] of points){
+      const fold=f+.34*phase*f*(1-f);
+      const bend=(1-fold)*silk;
       const d=r*(.65+.35*f);
-      ctx.drawImage(lights[band],x+dx*f-d/2,y+dy*f-d/2,d,d);
+      ctx.drawImage(lights[band],x+dx*fold+bx*bend-d/2,y+dy*fold+by*bend-d/2,d,d);
     }
   }
   function sample(){
@@ -196,10 +200,33 @@
     const columns=Math.floor(points.length/rows);
     const targets=points;
     points=Array.from({length:columns*rows},(_,i)=>targets[Math.floor(i*targets.length/(columns*rows))]);
-    // Assign nearby destinations across adjacent folds to soften vertical streaks.
-    for(let i=points.length-1;i>0;i--){
-      const j=i-Math.floor(random()*Math.min(i+1,rows*4));
-      [points[i],points[j]]=[points[j],points[i]];
+    // Preserve the seeded bead sizes of the original ribbon.
+    for(let i=1;i<points.length;i++) random();
+    // Match contiguous patches of silk to contiguous areas of the strokes.
+    function weave(part, left, top, width, height){
+      if(part.length===1){points[left*rows+top]=part[0];return;}
+      const axis=width>=height?0:1;
+      part.sort((a,b)=>a[axis]-b[axis] || a[1-axis]-b[1-axis]);
+      const n=Math.floor((axis?height:width)/2);
+      const cut=n*(axis?width:height);
+      weave(part.slice(0,cut),left,top,axis?width:n,axis?n:height);
+      weave(part.slice(cut),left+(axis?0:n),top+(axis?n:0),axis?width:width-n,axis?height-n:height);
+    }
+    if(columns) weave(points.slice(),0,0,columns,rows);
+    // Low-pass the destination surface along both fabric axes.
+    let surface=points.map(p=>p.slice());
+    for(const stride of [1,rows]){
+      const length=stride===1?rows:columns;
+      surface=surface.map((p,i,src)=>{
+        const k=Math.floor(i/stride)%length;
+        let x=0,y=0,total=0;
+        for(let j=-5;j<=5;j++){
+          const q=src[i+(Math.max(0,Math.min(length-1,k+j))-k)*stride];
+          const weight=6-Math.abs(j);
+          x+=q[0]*weight; y+=q[1]*weight; total+=weight;
+        }
+        return [x/total,y/total];
+      });
     }
     points.forEach((p,i)=>{
       const u=Math.floor(i/rows)/Math.max(1,columns-1), v=(i%rows)/(rows-1)-.5;
@@ -209,7 +236,7 @@
       const sx=w/2+(u-.5)*(w-2*pad)*(.5+.5*perspective);
       const sy=h/2+size*(-.1)+size*(.22*Math.sin(10*u+.45)+v*.78*Math.sin(a))*perspective;
       const band=Math.max(0,Math.min(15,Math.round(8+z*8)));
-      p.push(sx-p[0],sy-p[1],Math.max(1.6,size*.021)*(.9+z*.45+random()*.18),band);
+      p.push(sx-p[0],sy-p[1],Math.max(1.6,size*.021)*(.9+z*.45+random()*.18),band,surface[i][0]-p[0],surface[i][1]-p[1],Math.sin(7*u+v));
     });
     points.sort((a,b)=>a[5]-b[5]);
     const scale=Math.min(2,devicePixelRatio);
