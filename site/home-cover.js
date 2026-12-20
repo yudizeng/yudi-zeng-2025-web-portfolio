@@ -192,13 +192,17 @@
       if(pixels[(y*w+x)*4+3]>110) points.push([x,y]);
     }
     const rows=Math.max(10,Math.round(Math.sqrt(points.length/6)));
+    // Keep the end column complete while retaining the full span of the letters.
+    const columns=Math.floor(points.length/rows);
+    const targets=points;
+    points=Array.from({length:columns*rows},(_,i)=>targets[Math.floor(i*targets.length/(columns*rows))]);
     // Assign nearby destinations across adjacent folds to soften vertical streaks.
     for(let i=points.length-1;i>0;i--){
       const j=i-Math.floor(random()*Math.min(i+1,rows*4));
       [points[i],points[j]]=[points[j],points[i]];
     }
     points.forEach((p,i)=>{
-      const u=Math.floor(i/rows)/Math.ceil(points.length/rows), v=(i%rows)/(rows-1)-.5;
+      const u=Math.floor(i/rows)/Math.max(1,columns-1), v=(i%rows)/(rows-1)-.5;
       const a=10*u-1+v*1.75;
       const z=Math.cos(a)*v*1.7+.12*Math.sin(13*u);
       const perspective=1/(1-z*.15);
