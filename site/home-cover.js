@@ -142,7 +142,19 @@
   if(!ctx || !('letterSpacing' in ctx) || !('wordSpacing' in ctx)) return;
   canvas.setAttribute('aria-hidden','true');
   title.append(canvas);
-  let points=[], radius, last=-1;
+  let points=[], last=-1;
+  // Pre-render side-lit pearls for each depth band.
+  const lights=Array.from({length:16},(_,i)=>{
+    const s=document.createElement('canvas'); s.width=s.height=32;
+    const g=s.getContext('2d'), shade=g.createRadialGradient(11,9,1,16,16,15);
+    shade.addColorStop(0,'white');
+    shade.addColorStop(.32,'#cdd3d6');
+    shade.addColorStop(.78,'#343b45');
+    shade.addColorStop(1,'#868a90');
+    g.globalAlpha=.24+.76*i/15;
+    g.fillStyle=shade; g.beginPath();g.arc(16,16,15,0,Math.PI*2);g.fill();
+    return s;
+  });
   function render(){
     const progress=Number(hero.style.getPropertyValue('--hero-progress'));
     const t=hero.classList.contains('skip-formation') ? 1 :
@@ -154,11 +166,10 @@
     canvas.style.opacity=String(Math.min(1,loose/.28));
     ctx.clearRect(0,0,canvas.width,canvas.height);
     if(!loose) return;
-    ctx.fillStyle='#151515';
-    for(const [x,y,dx,dy,r] of points){
-      ctx.beginPath();
-      ctx.arc(x+dx*loose,y+dy*loose,r/2,0,Math.PI*2);
-      ctx.fill();
+    const f=loose*loose*(3-2*loose);
+    for(const [x,y,dx,dy,r,band] of points){
+      const d=r*(.65+.35*f);
+      ctx.drawImage(lights[band],x+dx*f-d/2,y+dy*f-d/2,d,d);
     }
   }
   function sample(){
@@ -177,15 +188,29 @@
     const random=()=> (seed=seed*16807%2147483647)/2147483647;
     points=[]; last=-1;
     const step=Math.max(1,Math.round(size/88));
-    radius=Math.min(2.2,step*.86+.28);
-    for(let y=0;y<h;y+=step) for(let x=0;x<w;x+=step){
-      if(pixels[(y*w+x)*4+3]<110) continue;
-      if(random()<.30) continue;
-      const spread=size*(.079+.25*random()**2);
-      const dx=(random()*2-1)*spread;
-      if(x+dx>w-pad+random()*12) continue;
-      points.push([x,y,dx,(random()*2-1)*spread,radius*(.48+random())]);
+    for(let x=0;x<w;x+=step) for(let y=0;y<h;y+=step){
+      if(pixels[(y*w+x)*4+3]>110) points.push([x,y]);
     }
+    const rows=Math.max(10,Math.round(Math.sqrt(points.length/6)));
+    // Assign nearby destinations across adjacent folds to soften vertical streaks.
+    for(let i=points.length-1;i>0;i--){
+      const j=i-Math.floor(random()*Math.min(i+1,rows*4));
+      [points[i],points[j]]=[points[j],points[i]];
+    }
+    points.forEach((p,i)=>{
+      const u=Math.floor(i/rows)/Math.ceil(points.length/rows), v=(i%rows)/(rows-1)-.5;
+      const a=10*u-1+v*1.75;
+      const z=Math.cos(a)*v*1.7+.12*Math.sin(13*u);
+      const perspective=1/(1-z*.15);
+      const sx=w/2+(u-.5)*(w-2*pad)*(.5+.5*perspective);
+      const sy=h/2+size*(-.1)+size*(.22*Math.sin(10*u+.45)+v*.78*Math.sin(a))*perspective;
+      const band=Math.max(0,Math.min(15,Math.round(8+z*8)));
+      p.push(sx-p[0],sy-p[1],Math.max(1.6,size*.021)*(.9+z*.45+random()*.18),band);
+    });
+    points.sort((a,b)=>a[5]-b[5]);
+    const scale=Math.min(2,devicePixelRatio);
+    canvas.style.width=w+'px'; canvas.style.height=h+'px';
+    canvas.width=w*scale;canvas.height=h*scale;ctx.scale(scale,scale);
     render();
   }
   new ResizeObserver(sample).observe(title);
