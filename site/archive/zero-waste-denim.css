@@ -116,11 +116,22 @@
 
 .denim-iteration-intro {
   text-wrap: pretty;
+  max-width: 62ch;
+  font: 14px/1.55 var(--serif);
+  color: var(--muted);
 }
+.iteration-pair {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(20px,3vw,40px);
+  max-width: 920px;
+  margin: 28px auto 0;
+}
+@media(max-width:700px){.iteration-pair{grid-template-columns:1fr;max-width:440px}}
 
 .denim-iteration-gallery {
   max-width: 480px;
-  margin: clamp(24px, 5vw, 52px) auto 0;
+  margin: 0;
   padding: clamp(14px, 3.5vw, 26px);
   border: 1px solid var(--line);
   background: #f0efeb;
@@ -155,8 +166,11 @@
 }
 
 .denim-iteration-gallery .denim-track img {
-  aspect-ratio: 1.1;
+  aspect-ratio: 9 / 10;
   background: #e7dfd5;
+}
+.denim-iteration-gallery:first-child .denim-track img {
+  background: #e7e6e4;
 }
 
 .denim-controls {
