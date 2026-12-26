@@ -45,8 +45,7 @@
   letter-spacing: -.025em;
 }
 
-.denim-notes p,
-.denim-iteration-intro {
+.denim-notes p {
   margin: 0;
   color: #454543;
   font-size: 16px;
@@ -115,24 +114,19 @@
 }
 
 .denim-iteration-intro {
-  text-wrap: pretty;
-  max-width: 62ch;
-  font: 14px/1.55 var(--serif);
+  margin: 14px 0 0;
+  font: 14px/1.45 var(--serif);
   color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
 }
-.iteration-pair {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: clamp(20px,3vw,40px);
-  max-width: 920px;
-  margin: 28px auto 0;
-}
-@media(max-width:700px){.iteration-pair{grid-template-columns:1fr;max-width:440px}}
-
+.denim-iteration-gallery .denim-controls { justify-content: center; }
+.denim-iteration-gallery .denim-track { scrollbar-width: none; }
+.denim-iteration-gallery .denim-track::-webkit-scrollbar { display: none; }
 .denim-iteration-gallery {
-  max-width: 480px;
-  margin: 0;
-  padding: clamp(14px, 3.5vw, 26px);
+  max-width: 420px;
+  margin: 24px auto 0;
+  padding: clamp(14px, 3vw, 20px) clamp(14px, 3vw, 20px) 4px;
   border: 1px solid var(--line);
   background: #f0efeb;
 }
@@ -169,7 +163,7 @@
   aspect-ratio: 9 / 10;
   background: #e7dfd5;
 }
-.denim-iteration-gallery:first-child .denim-track img {
+.denim-iteration-gallery .denim-track figure:nth-child(-n+3) img {
   background: #e7e6e4;
 }
 
